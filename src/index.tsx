@@ -73,6 +73,14 @@ export class Apptentive {
     return ApptentiveModule.engage(event);
   }
 
+  // Allow iOS targeting to load without blocking startup or repeating the event.
+  static engageWhenReady(event: string, { timeoutMs }: { timeoutMs: number }): Promise<boolean> {
+    if (Platform.OS !== 'ios' || !ApptentiveModule.engageWhenReady) {
+      return Apptentive.engage(event);
+    }
+    return ApptentiveModule.engageWhenReady(event, timeoutMs);
+  }
+
   // Present the Message Center
   static presentMessageCenter(): Promise<boolean> {
     return ApptentiveModule.showMessageCenter();

@@ -56,6 +56,18 @@ import ApptentiveKit
     }
   }
 
+  @objc(engageWhenReady:timeoutMs:resolver:rejecter:)
+  func engageWhenReady(_ event: String, timeoutMs: Int, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    Task { @MainActor in
+      do {
+        let shown = try await Apptentive.shared.engageWhenReady(event: Event(name: event), timeoutMs: timeoutMs)
+        resolve(shown)
+      } catch {
+        reject("Apptentive Error", "Error engaging event \(event)", error)
+      }
+    }
+  }
+
   // Show the Apptentive Message Center
   @objc(showMessageCenter:rejecter:)
   func showMessageCenter(_ resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) -> Void {

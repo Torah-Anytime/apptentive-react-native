@@ -17,6 +17,12 @@ RCT_EXTERN_METHOD(
   rejecter:(RCTPromiseRejectBlock)reject
 )
 RCT_EXTERN_METHOD(
+  engageWhenReady:(NSString *)event
+  timeoutMs:(NSInteger)timeoutMs
+  resolver:(RCTPromiseResolveBlock)resolve
+  rejecter:(RCTPromiseRejectBlock)reject
+)
+RCT_EXTERN_METHOD(
   showMessageCenter:(RCTPromiseResolveBlock)resolve
   rejecter:(RCTPromiseRejectBlock)reject
 )

@@ -19,6 +19,15 @@ guard in `app.plugin.js`. Run `node --test scripts/expo-plugin.test.cjs` with
 Expo and `@expo/config-plugins` available (tested with Expo SDK 55). From a
 standalone checkout, set `NODE_PATH` to the Expo app's `node_modules` directory.
 
+### Events during startup
+
+Call `Apptentive.engageWhenReady('App Launch', { timeoutMs: 2000 })` after
+starting registration to give iOS targeting time to load. The wait runs
+asynchronously and ends as soon as the SDK replaces its startup placeholder.
+The event fires once, even if the wait expires. Android and older native builds
+use ordinary engagement. When upgrading ApptentiveKit, verify the placeholder
+in `EngagementManifest+Placeholder.swift` against `ios/EngagementReadiness.swift`.
+
 ### Install Apptentive CocoaPod (for iOS)
 
 `$ cd ios`  
