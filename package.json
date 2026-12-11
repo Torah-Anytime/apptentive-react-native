@@ -14,6 +14,7 @@
     "ios",
     "cpp",
     "apptentive-react-native.podspec",
+    "app.plugin.js",
     "!lib/typescript/example",
     "!android/build",
     "!ios/build",
@@ -52,7 +53,13 @@
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
+  "peerDependenciesMeta": {
+    "@expo/config-plugins": {
+      "optional": true
+    }
+  },
   "peerDependencies": {
+    "@expo/config-plugins": "*",
     "react": "*",
     "react-native": "*"
   },

@@ -1,0 +1,71 @@
+--- a/Sources/ApptentiveKit/Interactions/MessageCenter/MessageCenterSwiftUI/MessageCenterSwiftUIViewModel.swift
++++ b/Sources/ApptentiveKit/Interactions/MessageCenter/MessageCenterSwiftUI/MessageCenterSwiftUIViewModel.swift
+@@ -30,12 +30,18 @@
+
+     @Published var groupedMessages: [[MessageCenterViewModel.Message]] = []
+
+-    /// Two-way binding: reads from and writes to `base.draftMessageBody`.
+-    /// The delegate callback guard (`draftMessageBody != incoming`) prevents the
+-    /// keystroke → base write → delegate callback → re-publish loop.
+-    @Published var draftMessageBody: String = "" {
+-        didSet {
+-            base.draftMessageBody = draftMessageBody.isEmpty ? nil : draftMessageBody
++    // Only edits from the composer write to the SDK. Older draft callbacks can
++    // arrive after a newer keystroke and must not replace it or write it back.
++    @Published private var draftText = ""
++    private var pendingDraftText: String?
++
++    var draftMessageBody: String {
++        get { draftText }
++        set {
++            guard newValue != draftText else { return }
++            draftText = newValue
++            pendingDraftText = newValue
++            base.draftMessageBody = newValue.isEmpty ? nil : newValue
+         }
+     }
+
+@@ -300,8 +306,11 @@
+
+     func messageCenterViewModelDraftMessageDidUpdate(_ viewModel: MessageCenterViewModel) {
+         let incoming = base.draftMessageBody ?? ""
+-        if draftMessageBody != incoming {
+-            draftMessageBody = incoming
++        if pendingDraftText == incoming {
++            pendingDraftText = nil
++        }
++        if pendingDraftText == nil && draftText != incoming {
++            draftText = incoming
+         }
+         if draftAttachments != base.draftAttachments {
+             draftAttachments = base.draftAttachments
+--- a/Sources/ApptentiveKit/Interactions/MessageCenter/MessageCenterViewModel.swift
++++ b/Sources/ApptentiveKit/Interactions/MessageCenter/MessageCenterViewModel.swift
+@@ -333,13 +333,18 @@
+     /// The message currently being composed.
+     public private(set) var draftMessage: MessageCenterViewModel.Message
+
++    // Keep edits in order across the asynchronous message manager boundary.
++    private var draftWrite: Task<Void, Never>?
++
+     /// The body of the draft message.
+     public var draftMessageBody: String? {
+         get {
+             self.draftMessage.body
+         }
+         set {
+-            Task {
++            let previous = draftWrite
++            draftWrite = Task {
++                await previous?.value
+                 await self.interactionDelegate.setDraftMessageBody(newValue)
+             }
+         }
+@@ -402,6 +407,7 @@
+
+     /// Sends the message to the interaction delegate.
+     public func sendMessage() async throws {
++        await draftWrite?.value
+         try await self.interactionDelegate.sendDraftMessage()
+         self.interactionDelegate.engage(event: .send(from: self.interaction))
+     }

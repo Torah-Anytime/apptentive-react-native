@@ -1,0 +1,80 @@
+--- a/Sources/ApptentiveKit/Interactions/RichTextLabel.swift
++++ b/Sources/ApptentiveKit/Interactions/RichTextLabel.swift
+@@ -166,25 +166,27 @@
+         linkRanges = []
+         var accessibilityElements: [UIAccessibilityElement] = []
+
+-        // Find all links in the attributed string
+-        attributedText.enumerateAttribute(.link, in: NSRange(location: 0, length: attributedText.length)) { value, range, _ in
+-            if let url = value as? URL {
+-                // Get the bounding rect for this link
+-                let rect = boundingRect(forCharacterRange: range)
++        // Keep surrounding text and independently focusable links in reading order.
++        let fullRange = NSRange(location: 0, length: attributedText.length)
++        attributedText.enumerateAttribute(.link, in: fullRange) { value, range, _ in
++            let url = value as? URL
++            if url == nil && range == fullRange {
++                return // A plain label already exposes its text.
++            }
++
++            let text = (attributedText.string as NSString).substring(with: range)
++            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
++
++            let rect = boundingRect(forCharacterRange: range)
++            if let url = url {
+                 linkRanges.append((range, url, rect))
+-
+-                // Create an accessibility element for this link
+-                let element = UIAccessibilityElement(accessibilityContainer: self)
+-                element.accessibilityFrameInContainerSpace = rect
+-                element.accessibilityLabel = (attributedText.string as NSString).substring(with: range)
+-                element.accessibilityTraits = .link
+-                element.accessibilityHint = "Double tap to open link"
+-
+-                // Store the URL in the element so we can access it later
+-                element.accessibilityValue = url.absoluteString
+-
+-                accessibilityElements.append(element)
+-            }
++            }
++            let element = UIAccessibilityElement(accessibilityContainer: self)
++            element.accessibilityFrameInContainerSpace = rect
++            element.accessibilityLabel = text
++            element.accessibilityTraits = url == nil ? self.accessibilityTraits : .link
++            element.accessibilityValue = url?.absoluteString
++            accessibilityElements.append(element)
+         }
+
+         if accessibilityElements.isEmpty {
+@@ -231,7 +233,15 @@
+
+             for match in matches {
+                 let linkRange = match.range
+-                if let matchURL = match.url {
++                // Even a partial overlap must preserve the author's explicit destination.
++                var hasExplicitLink = false
++                attributedText.enumerateAttribute(.link, in: linkRange) { value, _, stop in
++                    if value != nil {
++                        hasExplicitLink = true
++                        stop.pointee = true
++                    }
++                }
++                if !hasExplicitLink, let matchURL = match.url {
+                     mutableAttributedText.addAttribute(.link, value: matchURL, range: linkRange)
+                 }
+             }
+--- a/Sources/ApptentiveKit/Model/SimpleHTMLParser.swift
++++ b/Sources/ApptentiveKit/Model/SimpleHTMLParser.swift
+@@ -70,7 +70,11 @@
+             }
+
+             // Handle special attributes
+-            if tag == .link, let hrefValue = attributes["href"], let url = URL(string: hrefValue) {
++            // Decode HTML query separators once, before URL parsing. Preserve percent escapes.
++            if tag == .link, let hrefValue = attributes["href"],
++                let url = URL(string: hrefValue.replacingOccurrences(
++                    of: "&(amp|#0*38|#x0*26);", with: "&", options: [.regularExpression, .caseInsensitive]))
++            {
+                 currentURL = url
+                 currentAttributes[.link] = url
+             }

@@ -7,6 +7,18 @@
 
 `$ npm install apptentive-react-native --save`
 
+### Expo iOS builds in this fork
+
+Add `"apptentive-react-native"` to the Expo `plugins` array and run
+`npx expo prebuild --platform ios`. The plugin adds a CocoaPods post-install
+hook that applies the dialog accessibility, link handling and Message Center
+draft fixes in `ios/patches`. Installing the package alone leaves the SDK unpatched.
+
+When changing the ApptentiveKit version, review both patches and the version
+guard in `app.plugin.js`. Run `node --test scripts/expo-plugin.test.cjs` with
+Expo and `@expo/config-plugins` available (tested with Expo SDK 55). From a
+standalone checkout, set `NODE_PATH` to the Expo app's `node_modules` directory.
+
 ### Install Apptentive CocoaPod (for iOS)
 
 `$ cd ios`  
